@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hol dir einen Tipp!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+
+<style>
+  /* =========================================================
+     ✏️ FARBEN – hier kannst du das Design anpassen
+     ========================================================= */
+  :root {
+    --hintergrund: #EEF4FA;   /* Seitenhintergrund */
+    --karte:       #FFFFFF;   /* Karten */
+    --titelfeld:   #FFF2C2;   /* gelbe Überschrift-Felder (wie auf den Arbeitsblättern) */
+    --buchstabe:   #D9D9D9;   /* grauer Kreis mit dem Stations-Buchstaben */
+    --dunkel:      #1E1E1E;   /* Schrift und Rahmen */
+    --akzent:      #2F6FB5;   /* Knöpfe, „Merke“-Sätze */
+    --tipp:        #FFFBEA;   /* Hintergrund eines aufgedeckten Tipps */
+    --stern:       #FDC010;   /* Sterne */
+  }
+
+  /* ---------- Ab hier: Technik (muss man nicht ändern) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 18px 14px 48px; background: var(--hintergrund); color: var(--dunkel);
+    font-family: "Nunito", -apple-system, "Helvetica Neue", Arial, sans-serif; line-height: 1.45;
+    -webkit-text-size-adjust: 100%;
+  }
+  .hand { font-family: "Patrick Hand", "Chalkboard SE", "Comic Sans MS", cursive; }
+  .seite { max-width: 980px; margin: 0 auto; }
+
+  /* Kopf */
+  header { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 8px; text-align: center; }
+  header h1 { margin: 0; font-size: clamp(40px, 7vw, 64px); line-height: 1; font-weight: 400; }
+  header .kopfbild { width: clamp(70px, 11vw, 110px); flex: none; }
+  .anleitung { text-align: center; margin: 0 auto 6px; max-width: 640px; font-weight: 700; font-size: 17px; }
+  .legende { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 0 0 18px; font-weight: 700; font-size: 15px; color: #444; }
+  .legende svg { width: 26px; height: 24px; }
+
+  /* Symbole */
+  .sterne { display: inline-flex; gap: 1px; flex: none; }
+  .sterne svg { width: 28px; height: 28px; display: block; }
+  .dreieck { width: 34px; height: 31px; flex: none; display: block; }
+  .sterngruppen { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+  .trenner { color: #999; font-weight: 400; font-size: 22px; }
+
+  /* Überschrift wie auf den Arbeitsblättern: [A] [ Titel ] ★★ */
+  .titelzeile { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .buchst {
+    flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--buchstabe); border: 2px dotted #555; font-size: 26px; line-height: 1; padding-top: 2px;
+  }
+  .feld {
+    flex: 1 1 auto; min-width: 0; background: var(--titelfeld); border: 2px solid var(--dunkel); border-radius: 12px;
+    padding: 4px 14px; text-align: center; font-size: clamp(21px, 2.6vw, 26px); line-height: 1.15;
+  }
+
+  /* Umdrehen: Karte dreht sich weg, Seite wechselt, Karte dreht sich zurück */
+  .wende { transition: transform .17s ease-in; }
+  .wende.weg { transform: perspective(900px) rotateY(90deg); }
+  .wende.her { transform: perspective(900px) rotateY(-90deg); transition: none; }
+  .wende > .hinten { display: none; }
+  .wende.offen > .vorne { display: none; }
+  .wende.offen > .hinten { display: block; }
+  .tippbar { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+
+  /* Stationen */
+  .stationen { display: grid; gap: 14px; }
+  .station {
+    background: var(--karte); border: 3px solid var(--dunkel); border-radius: 20px;
+    box-shadow: 0 4px 0 rgba(30,30,30,.18);
+  }
+  .station > .vorne { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 14px; min-height: 96px; }
+  .station > .vorne .titelzeile { flex: 1 1 auto; }
+  .station .gehirn { width: 72px; height: 66px; flex: none; }
+  .tippen { font-size: 13px; font-weight: 800; color: #666; white-space: nowrap; }
+  .station > .hinten { padding: 14px; }
+  .station > .hinten .titelzeile { margin-bottom: 10px; }
+  .frage { margin: 0 0 10px; font-weight: 800; font-size: 17px; }
+
+  .niveaus { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; align-items: start; }
+
+  /* Niveau-Karten */
+  .niveau { border: 3px solid var(--dunkel); border-radius: 16px; background: #F7FAFE; }
+  .niveau > .vorne { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 78px; }
+  .niveau > .vorne .gehirn { width: 58px; height: 54px; flex: none; margin-left: auto; }
+  .niveau-name { font-size: 24px; line-height: 1.1; }
+  .niveau > .hinten { padding: 12px; }
+  .niveau-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .niveau-kopf .niveau-name { font-size: 22px; }
+
+  /* Aufgaben-Karten */
+  .aufgaben { display: grid; gap: 8px; }
+  .aufgabe { border: 2px solid var(--dunkel); border-radius: 12px; background: #fff; }
+  .aufgabe > .vorne { display: flex; align-items: center; gap: 10px; padding: 8px 12px; min-height: 52px; }
+  .nr { font-size: 26px; line-height: 1; min-width: 44px; }
+  .aufgabe > .vorne .tippen { margin-left: auto; }
+  .fragezeichen { width: 30px; height: 30px; flex: none; }
+  .aufgabe.offen { background: var(--tipp); border-color: var(--akzent); }
+  .aufgabe > .hinten { padding: 10px 12px; }
+  .tipp-kopf { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .tipp-kopf .gehirn { width: 70px; height: 66px; margin-left: auto; flex: none; }
+  .tipp-text p { margin: 0 0 6px; font-size: 16px; }
+  .tipp-text p.merke { color: var(--akzent); font-weight: 800; }
+  .zu { font-size: 13px; font-weight: 800; color: #666; text-align: right; }
+
+  /* Dreisatz-Schema */
+  .schema { display: grid; grid-template-columns: auto auto auto auto auto; align-items: center; justify-content: start;
+            column-gap: 8px; margin: 4px 0 8px; padding: 8px 12px; background: #fff; border: 1px solid #c9d5e3; border-radius: 10px; font-size: 15px; }
+  .schema .wert { font-weight: 800; white-space: nowrap; }
+  .schema .pfeil { color: #888; }
+  .schema .op { font-size: 13px; font-weight: 800; white-space: nowrap; line-height: 1; }
+  .schema .op.l { color: #2F6FB5; text-align: right; }
+  .schema .op.r { color: #D2463C; }
+
+  .knopf {
+    font: inherit; font-weight: 800; font-size: 15px; border: 2px solid var(--dunkel); background: #fff; color: var(--dunkel);
+    border-radius: 999px; padding: 8px 16px; min-height: 44px; cursor: pointer; touch-action: manipulation; margin-top: 10px;
+  }
+  .knopf:active { transform: translateY(1px); }
+  @media (max-width: 520px) { .station .gehirn { width: 56px; height: 52px; } .station > .vorne .tippen { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .wende { transition: none; } }
+</style>
+</head>
+<body>
+<div class="seite">
+
+  <!-- =========================================================
+       ✏️ KOPFBEREICH
+       ========================================================= -->
+  <header>
+    <div class="kopfbild" id="kopfbild"></div>
+    <h1 class="hand">Hol dir einen Tipp!</h1>
+  </header>
+  <p class="anleitung">Tippe auf deine Station, wähle dein Niveau und dann deine Aufgabe.</p>
+  <p class="legende"><span id="legende-dreieck"></span> = Pflichtstation</p>
+
+  <main class="stationen" id="stationen"></main>
+</div>
+
+<script>
+/* =================================================================
+   ✏️ STATIONEN UND TIPPS – HIER änderst du alle Texte.
+
+   So funktioniert es:
+   • Ändere nur Text ZWISCHEN den Anführungszeichen "…".
+   • Jede Zeile eines Tipps steht in eigenen Anführungszeichen, getrennt durch Komma.
+   • Zeilen, die mit „Merke:“ beginnen, werden automatisch blau hervorgehoben.
+   • pflicht: true  → Warndreieck (Pflichtstation)
+   • Niveaus: "1" = ★   "2" = ★★   "3" = ★★★
+   • Ein Dreisatz-Schema sieht so aus (nicht nötig zu ändern):
+       { schema: [["2 kg","8 €"],["1 kg","4 €"],["5 kg","20 €"]], links: [": 2","· 5"], rechts: [": 2","· 5"] }
+   ================================================================= */
+const STATIONEN = [
+  { buchstabe: "A", titel: "Proportionale Zuordnungen", pflicht: true, tipps: {
+    "1": {
+      "A1": ["Mit welcher Zahl wird die Anzahl von Spalte zu Spalte malgenommen? Beim Preis passiert genau dasselbe.", "Merke: Proportional heißt: doppelt so viel → doppelt so teuer."],
+      "A2": ["Ausgangsgröße = womit du startest.", "Zugeordnete Größe = was dazugehört.", "b) Rechne immer Preis : Anzahl. Der Faktor ist der Preis für 1 Kind."],
+      "A3": ["Von 1 zu 2 rechnest du · 2. Wie kommst du von 2 zu 4 und von 4 zu 8? Unten rechnest du dasselbe.", "Im Satz: Doppelte, Dreifache …"],
+      "A4": ["1 Kugel kostet 2 €. Rechne: Anzahl Kugeln · 2 €.", "Der Faktor ist der Preis für 1 Kugel."],
+      "A5": ["Merke: Proportional = Gerade, die durch (0|0) geht.", "Fehlt eins davon, ist die Zuordnung nicht proportional. Schau genau, wo der Graph startet!"],
+      "A6": ["1 Person kostet 4 €. Rechne: Anzahl Personen · 4 €."],
+      "A7": ["Rechne in jeder Spalte Preis : Tüten.", "Kommt immer dasselbe heraus? Dann ist die Zuordnung proportional (quotientengleich)."]
+    },
+    "2": {
+      "A1": ["Wie kommst du oben von Spalte zu Spalte? Prüfe, ob unten dieselbe Rechnung passt.", "Merke: Gleiche Rechnung oben und unten → proportional."],
+      "A2": ["Ausgangsgröße: Womit fängst du an?", "Zugeordnete Größe: Was hängt davon ab?", "Faktor: Was kostet 1 Karte?"],
+      "A3": ["Teile in jeder Tabelle unten : oben.", "Nur wenn überall dasselbe herauskommt, ist die Zuordnung proportional."],
+      "A4": ["Rechne zuerst den Preis für 1 kg bzw. 1 T-Shirt aus.",
+             { schema: [["2 kg","8 €"],["1 kg","4 €"],["5 kg","20 €"]], links: [": 2","· 5"], rechts: [": 2","· 5"] }],
+      "A5": ["Merke: Proportional = Gerade durch den Ursprung (0|0).", "Schau bei jedem Graphen: Wo startet er? Ist er gerade?"],
+      "A6": ["Proportional heißt: Jede Person zahlt gleich viel.", "Was ist bei einer Familienkarte oder einem Gruppenrabatt anders?"],
+      "A7": ["Frage dich: Doppelt so viel → doppelt so viel? Gilt das immer?", "Wenn es nur manchmal gilt: Unter welcher Bedingung?"]
+    }
+  }},
+
+  { buchstabe: "B", titel: "Dreisatz proportional", pflicht: true, tipps: {
+    "1": {
+      "B1": ["Rechne zuerst den Preis für 1 Croissant: 6 € : 3.", "Dann · 7."],
+      "B2": ["Rechts rechnest du dasselbe wie links: erst : 4, dann · 9."],
+      "B3": ["Wie viel % in 1 Minute? 20 : 10.", "Dann · 35."],
+      "B4": ["Schreibe oben ab: 5 Packungen → 15 €.", "Dann auf 1 Packung: : 5."],
+      "B5": ["Hier steht das Geld vorne. Wie viele Döner bekommst du für 6 €?", "Dann · 5."],
+      "B6": ["Merke: Erst auf 1 rechnen (:), dann auf die gesuchte Zahl (·). Links und rechts rechnest du immer dasselbe!",
+             { schema: [["4 Stifte","6 €"],["1 Stift","1,50 €"],["3 Stifte","4,50 €"]], links: [": 4","· 3"], rechts: [": 4","· 3"] }],
+      "B7": ["Vergleiche links und rechts: Steht auf beiden Seiten dieselbe Rechnung?"],
+      "B8": ["Oben: 3 Karten → 24 €. Rechne auf 1 Karte, dann auf 5 Karten."],
+      "B9": ["Wie viele Liter fließen in 1 Minute? 60 : 12.", "Dann mal die Minuten."]
+    },
+    "2": {
+      "B1": ["Erst 1 Ticket: 45 € : 5.", "b) Kein neues Schema nötig: 8 · Preis für 1 Ticket."],
+      "B2": ["a) und b): Starte beide Male mit 6 Sticker → 18 €. Rechne auf 1 Sticker."],
+      "B3": ["Wie viele Seiten druckt er in 1 Minute? Dann · 7."],
+      "B4": ["Starte mit dem Geld: 60 € → 5 T-Shirts.", "Beispiel:",
+             { schema: [["40 €","4 Bälle"],["10 €","1 Ball"],["70 €","7 Bälle"]], links: [": 4","· 7"], rechts: [": 4","· 7"] }],
+      "B5": ["Wie viel m² schafft der Roboter in 1 Stunde? 90 : 3.", "Damit füllst du die ganze Tabelle."],
+      "B6": ["Kinder pro Flasche? 12 : 4.", "Wie viele Flaschen brauchen dann 30 Kinder?"],
+      "B7": ["Wie könntest du vorgehen?", "Teile 12 Muffins durch 3! (12 : 3)"]
+    }
+  }},
+
+  { buchstabe: "C", titel: "Antiproportionale Zuordnungen", pflicht: true, tipps: {
+    "1": {
+      "C1": ["Oben steht · 2. Unten passiert das Gegenteil."],
+      "C2": ["Wie kommst du von 1 zu 3? Unten machst du das Gegenteil."],
+      "C3": ["Rechne in jeder Spalte Kinder · Zeit.", "Merke: Je mehr …, desto weniger … Doppelt so viele → die Hälfte. Das Produkt x · y bleibt gleich."],
+      "C4": ["Teile die 600 € gerecht: 600 € : Anzahl Kinder."],
+      "C5": ["Merke: Antiproportional = fallende Kurve (Hyperbel), die die Achsen nie berührt.", "Eine Gerade ist nie antiproportional!"],
+      "C6": ["Rechne Kinder · Stücke. Ist das Produkt immer gleich?"]
+    },
+    "2": {
+      "C1": ["Oben · 2 → unten : 2.", "Halbiere die Zeit immer weiter."],
+      "C2": ["Rechne in jeder Tabelle oben mal unten.", "Nur wenn alle Produkte gleich sind → antiproportional."],
+      "C3": ["Stücke pro Kind = 12 : Anzahl Kinder.", "Verbinde die Punkte mit einer Kurve – nicht mit dem Lineal!"],
+      "C4": ["Brauchen mehr Kinder wirklich länger?", "Doppelt so viele Kinder → was passiert mit der Zeit?"],
+      "C5": ["Denke an echte Kinder: Wird es mit immer mehr Kindern immer schneller? Was passiert bei 100 Kindern?"],
+      "C6": ["a) Eimergröße · Anzahl = 100", "b) Länge · Breite = 36", "Rechne die fehlende Zahl mit : aus."],
+      "C7": ["Merke: Antiproportional heißt: Hälfte → Doppeltes.", "b) Rechne ein Beispiel: Ist Zeit · Akku immer gleich?"]
+    }
+  }},
+
+  { buchstabe: "D", titel: "Dreisatz antiproportional", pflicht: true, tipps: {
+    "1": {
+      "D1": ["Merke: Links und rechts das Gegenteil!", "Links : → rechts ·", "Links · → rechts :",
+             { schema: [["2 Kinder","10 min"],["1 Kind","20 min"],["5 Kinder","4 min"]], links: [": 2","· 5"], rechts: ["· 2",": 5"] }],
+      "D2": ["1 Pumpe allein braucht länger: rechts · 4.", "8 Pumpen sind schneller: rechts : 8."],
+      "D3": ["Schreibe zuerst: 5 Hasen → 12 Tage.", "1 Hase allein: Das Futter reicht länger!"],
+      "D4": ["1 Freund allein bekommt alle Stücke: 6 · 4.", "Dann teilst du durch 8."],
+      "D5": ["Mehr Maler → weniger Zeit.", "Hat Lukas rechts das Gegenteil von links gerechnet?"],
+      "D6": ["Wenn mehr Freunde zusammenlegen, zahlt jeder weniger.", "Schau dir Leons rechte Seite an."],
+      "D7": ["1 Helfer braucht 3-mal so lange: 20 h · 3.", "Dann: Stunden von 1 Helfer : Anzahl Helfer."]
+    },
+    "2": {
+      "D1": ["1 Schlauch braucht 6-mal so lange: 18 h · 6.", "b) 108 : 15 ist eine Kommazahl.", "0,2 h = 12 min."],
+      "D2": ["Schneller fahren → weniger Zeit.", "Links : 3 → rechts · 3", "Links · 4 → rechts : 4"],
+      "D3": ["1 Kind allein bräuchte: 15 min · 8.", "Wie viele Kinder schaffen das in 10 min?"],
+      "D4": ["Pro Kind = 240 € : Anzahl Kinder."],
+      "D5": ["Mit 1 km/h bräuchte der Bus: 2 h · 60.", "b) Doppelt so schnell → ?"]
+    }
+  }},
+
+  { buchstabe: "E", titel: "Gemischte Aufgaben", pflicht: false, tipps: {
+    "1": {
+      "E1": ["Tabelle 1: Rechne y : x.", "Tabelle 2: Rechne x · y.", "Merke: Quotient gleich → proportional. Produkt gleich → antiproportional."],
+      "E2": ["Stell dir die Situation vor: Mehr Hefte – mehr oder weniger Geld?", "Merke: mehr → mehr = proportional, mehr → weniger = antiproportional."],
+      "E3": ["Erst fragen: mehr → mehr oder mehr → weniger? Dann den passenden Dreisatz.",
+             { schema: [["2 Hefte","4 €"],["1 Heft","2 €"],["5 Hefte","10 €"]], links: [": 2","· 5"], rechts: [": 2","· 5"] }],
+      "E4": ["Denke an Kinder, die zusammen aufräumen, oder an eine Pizza, die geteilt wird.", "Prüfe: Doppelt so viele → halb so viel?"],
+      "E5": ["Merke: Gerade durch (0|0) → proportional. Fallende Kurve → antiproportional.", "Startet die Gerade nicht bei 0? Dann keins von beiden."],
+      "E6": ["Steigen die Werte in der Tabelle oder fallen sie?", "Suche einen Wert aus der Tabelle im Graphen."]
+    },
+    "2": {
+      "E1": ["Frage: Doppelt so viel → doppelt (prop.) oder halb (antiprop.)? Passt beides nicht → weder noch.", "Achtung bei festen Gebühren!"],
+      "E2": ["Erst entscheiden, dann den passenden Dreisatz rechnen.",
+             { schema: [["3 Kinder","20 min"],["1 Kind","60 min"],["4 Kinder","15 min"]], links: [": 3","· 4"], rechts: ["· 3",": 4"] }],
+      "E3": ["Wo startet der Graph? Steigt oder fällt er? Gerade oder gebogen?", "Merke: Hyperbel → antiproportional."],
+      "E4": ["Doppelt so viele Pumpen → halbe Zeit.", "Pumpen · Zeit ist immer 12."]
+    }
+  }},
+
+  { buchstabe: "F", titel: "Textaufgaben", pflicht: false, tipps: {
+    "1": {
+      "F1": ["Wie viel kostet 1 Nacht? 50 € : 2.", "Mehr Nächte → mehr Geld."],
+      "F2": ["Wie viel Milch für 1 Waffel? 300 ml : 6.", "Mehr Waffeln → mehr Milch."],
+      "F3": ["Merke: Mehr Folgen pro Tag → weniger Tage. Rechts das Gegenteil!", "1 Folge pro Tag: 12 Tage · 2."],
+      "F4": ["Wie viele MB hat 1 Minute? 60 : 3.", "Längeres Video → mehr MB."],
+      "F5": ["Wie viele Stücke hat der Kuchen? 8 · 3.", "Mehr Kinder → weniger Stücke."],
+      "F6": ["Langsamer fahren → mehr Zeit.", "Mit 1 km/h: 20 min · 15."],
+      "F7": ["Wie viel kostet 1 Trikot? 100 € : 4.", "Dann mal 11."]
+    },
+    "2": {
+      "F1": ["Wie viel zahlt 1 Freund? 48 € : 4.", "Mehr Freunde → mehr Geld."],
+      "F2": ["Mehr Kinder → weniger Zeit. Rechts das Gegenteil!", "1 Kind allein: 24 min · 5."],
+      "F3": ["Der Bus kostet immer 720 €. Teile durch die Anzahl der Kinder.", "b) Wie viele Kinder fahren noch mit?"],
+      "F4": ["Merke: Nicht jede Zahl im Text ist wichtig! Markiere nur, was du für die Frage brauchst.", "a) Wie schwer ist 1 Stern?", "c) Lies genau: Was macht der Drucker nur einmal pro Auftrag?"],
+      "F5": ["Merke: Nicht jede Zahl im Text ist wichtig! Markiere nur, was du für die Frage brauchst.", "a) Was kostet der ganze Raum? Weniger Personen → jede zahlt mehr.", "b) Raumpreis : 13 €. Darfst du hier abrunden?"]
+    }
+  }},
+
+  { buchstabe: "G", titel: "Expertenaufgaben", pflicht: false, tipps: {
+    "3": {
+      "G1": ["6 Personen: alles · 1,5 (oder erst : 2, dann · 3).", "3 Personen: erst : 4, dann · 3. Tipp: ½ l = 0,5 l."],
+      "G2": ["Rechne zuerst den Preis für 1 kg: 6,20 € : 0,4.", "Beispiel: 0,5 kg kosten 4 €", "1 kg: 4 € : 0,5 = 8 €"],
+      "G3": ["Wie viel Saft ist in der Flasche? 12 · ¼ l.", "Merke: Durch einen Bruch teilen = mit dem Kehrbruch malnehmen."],
+      "G4": ["Wie lang ist die Strecke? 120 km/h · 2,5 h.", "0,75 h = ¾ von 60 min."],
+      "G5": ["Rechne erst: 1 Drucker in 1 Minute.", "360 : 3 : 4"],
+      "G6": ["Ist 1 kg mehr oder weniger als 2,5 kg?", "Muss der Preis dann größer oder kleiner werden?"],
+      "G7": ["Rechne y : x und x · y. Was ist immer gleich?", "Tipp: 0,7 : 0,2 = 7 : 2"],
+      "G8": ["Erst 1 Stunde: 0,15 l · 4.", "1 Tag = 24 Stunden."]
+    }
+  }},
+
+  { buchstabe: "H", titel: "Zuordnungs-Detektive", pflicht: false, tipps: {
+    "3": {
+      "H1": ["Tarif B: 4,95 € + Minuten · 0,04 €.", "Pro Minute ist B 0,05 € billiger. Wann ist die Grundgebühr ausgeglichen?"],
+      "H2": ["Vergleiche immer den Preis für 1 kg bzw. 1 l.", "3 kleine Packungen = 1,5 kg."],
+      "H3": ["Rechne mit Minuten: 6 h = 360 min.", "Denke an echte Maler in einem Raum."],
+      "H4": ["Rechne Herberge und Bus getrennt.", "Herberge: 3 · 24,50 €", "Bus: 840 € : Anzahl Kinder"],
+      "H5": ["Proportional: Faktor = 4 : 2,5", "Antiproportional: Produkt = 2,5 · 4"]
+    }
+  }}
+];
+
+/* ✏️ Namen der Niveaus */
+const NIVEAU_NAMEN = { "1": "Ein-Stern-Niveau", "2": "Zwei-Sterne-Niveau", "3": "Drei-Sterne-Niveau" };
+
+
+/* ---------- Ab hier: Technik (muss man nicht ändern) ---------- */
+{
+const S = 'stroke="#1E1E1E" stroke-linejoin="round" stroke-linecap="round"';
+const STERN = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 7 L61.8 33.8 L91 37 L69 56.6 L75.3 85.5 L50 70.6 L24.7 85.5 L31 56.6 L9 37 L38.2 33.8 Z" fill="var(--stern)" ${S} stroke-width="7"/></svg>`;
+const DREIECK = `<svg class="dreieck" viewBox="0 0 110 100" aria-label="Pflichtstation"><path d="M55 8 L104 92 H6 Z" fill="#fff" stroke="#E2231A" stroke-width="12" stroke-linejoin="round"/><rect x="50" y="34" width="10" height="34" rx="4" fill="#1E1E1E"/><circle cx="55" cy="79" r="6" fill="#1E1E1E"/></svg>`;
+const sterne = n => `<span class="sterne" aria-label="${n} Sterne">${STERN.repeat(Number(n))}</span>`;
+
+/* Gehirn-Figuren (selbst gezeichnet, nach der Canva-Vorlage) */
+function gehirn(art) {
+  const koerper = `
+    <path d="M24 62 C10 60 8 44 18 38 C14 26 26 16 36 21 C40 11 56 9 62 18 C72 12 86 20 84 32 C94 36 94 52 84 56 C86 66 74 72 66 68 C60 76 44 76 40 69 C32 72 22 70 24 62 Z" fill="#F7A3AE" stroke="#C9556A" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M30 34 q6 -4 10 2 M56 26 q6 -2 8 4 M70 40 q6 2 4 8 M28 52 q4 4 10 2 M48 60 q6 -2 8 2" fill="none" stroke="#D96B7E" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M38 72 l-4 14 M62 72 l4 14" stroke="#C9556A" stroke-width="3" stroke-linecap="round"/>
+    <path d="M30 86 h8 M62 86 h8" stroke="#C9556A" stroke-width="3" stroke-linecap="round"/>`;
+  const augenFrage = `<circle cx="44" cy="44" r="6" fill="#fff" stroke="#5A2733" stroke-width="1.5"/><circle cx="60" cy="44" r="6" fill="#fff" stroke="#5A2733" stroke-width="1.5"/>
+    <circle cx="46" cy="42" r="2.6" fill="#5A2733"/><circle cx="62" cy="42" r="2.6" fill="#5A2733"/>
+    <path d="M47 57 q5 -3 10 0" fill="none" stroke="#5A2733" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M38 35 l9 2 M66 35 l-9 2" stroke="#5A2733" stroke-width="2" stroke-linecap="round"/>`;
+  const augenFroh = `<path d="M40 45 q4 -5 8 0 M56 45 q4 -5 8 0" fill="none" stroke="#5A2733" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M44 54 q8 8 16 0" fill="#fff" stroke="#5A2733" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="37" cy="53" r="3.5" fill="#F0717F" opacity=".6"/><circle cx="67" cy="53" r="3.5" fill="#F0717F" opacity=".6"/>`;
+  const frage = (x, y, s, f) => `<text x="${x}" y="${y}" font-size="${s}" font-family="Arial Rounded MT Bold, Arial, sans-serif" font-weight="900" fill="${f}" stroke="#fff" stroke-width="1.5" paint-order="stroke">?</text>`;
+  const birne = `<g transform="translate(82 2)">
+      <path d="M-3 4 l-5 -4 M3 0 l0 -6 M9 4 l5 -4" stroke="#F5B82E" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M3 6 a10 10 0 0 1 7 17 v5 h-14 v-5 a10 10 0 0 1 7 -17 z" fill="#FFE27A" stroke="#1E1E1E" stroke-width="2"/>
+      <rect x="-3" y="28" width="12" height="5" rx="1.5" fill="#9AA6B8" stroke="#1E1E1E" stroke-width="1.5"/></g>
+    <path d="M80 50 q8 -10 6 -22" fill="none" stroke="#C9556A" stroke-width="3" stroke-linecap="round"/>`;
+  let extra = '', gesicht = augenFrage;
+  if (art === 'frage')  extra = frage(78, 30, 30, '#7B68EE');
+  if (art === 'fragen') extra = frage(44, 14, 22, '#9B8CF2') + frage(60, 10, 26, '#7B68EE') + frage(76, 18, 18, '#B3A8F5');
+  if (art === 'idee')   { gesicht = augenFroh; extra = birne; }
+  if (art === 'brille') { gesicht = augenFroh + `<circle cx="44" cy="44" r="7.5" fill="none" stroke="#1E1E1E" stroke-width="2"/><circle cx="60" cy="44" r="7.5" fill="none" stroke="#1E1E1E" stroke-width="2"/><path d="M51.5 44 h1" stroke="#1E1E1E" stroke-width="2"/>`; extra = birne; }
+  return `<svg class="gehirn" viewBox="0 -8 110 100" aria-hidden="true">${koerper}${gesicht}${extra}</svg>`;
+}
+const FRAGEZEICHEN = `<svg class="fragezeichen" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#EEE9FF" stroke="#7B68EE" stroke-width="2.5"/><text x="20" y="28" text-anchor="middle" font-size="24" font-family="Arial, sans-serif" font-weight="900" fill="#7B68EE">?</text></svg>`;
+
+const neu = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const text = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = t; return e; };
+
+function titelzeile(st, n) {
+  const z = neu('div', 'titelzeile');
+  z.append(text('span', 'buchst hand', st.buchstabe), text('span', 'feld hand', st.titel));
+  if (st.pflicht) z.appendChild(neu('span', null, DREIECK));
+  if (n) z.appendChild(neu('span', null, sterne(n)));
+  return z;
+}
+
+/* Umdrehen in zwei Hälften – funktioniert zuverlässig auf dem iPad */
+function wenden(el, auf) {
+  if (el._laeuft) return;
+  el._laeuft = true;
+  el.classList.add('weg');
+  setTimeout(function () {
+    el.classList.toggle('offen', auf === undefined ? !el.classList.contains('offen') : auf);
+    el.classList.remove('weg'); el.classList.add('her');
+    void el.offsetWidth;
+    el.classList.remove('her');
+    setTimeout(() => { el._laeuft = false; }, 180);
+  }, 170);
+}
+
+function tippZeile(z) {
+  if (typeof z === 'string') {
+    const p = text('p', /^Merke:/.test(z) ? 'merke' : '', z);
+    return p;
+  }
+  const s = neu('div', 'schema');
+  z.schema.forEach(function (paar, i) {
+    s.append(neu('span'), text('span', 'wert', paar[0]), text('span', 'pfeil', '→'), text('span', 'wert', paar[1]), neu('span'));
+    if (i < z.schema.length - 1) {
+      s.append(text('span', 'op l', '↓ ' + z.links[i]), neu('span'), neu('span'), neu('span'), text('span', 'op r', '↓ ' + z.rechts[i]));
+    }
+  });
+  // Spalten: Rechenzeichen links | Wert | → | Wert | Rechenzeichen rechts
+  return s;
+}
+
+function aufgabeKarte(nr, n, zeilen) {
+  const a = neu('div', 'aufgabe wende tippbar');
+  a.setAttribute('role', 'button');
+  const vorne = neu('div', 'vorne');
+  vorne.append(text('span', 'nr hand', nr), neu('span', null, FRAGEZEICHEN), text('span', 'tippen', 'Tipp ansehen ↻'));
+  const hinten = neu('div', 'hinten');
+  const kopf = neu('div', 'tipp-kopf');
+  kopf.append(text('span', 'nr hand', nr), neu('span', null, sterne(n)), neu('span', null, gehirn(Math.random() < .5 ? 'idee' : 'brille')));
+  const t = neu('div', 'tipp-text');
+  zeilen.forEach(z => t.appendChild(tippZeile(z)));
+  hinten.append(kopf, t, text('div', 'zu', '↻ Antippen zum Zudrehen'));
+  a.append(vorne, hinten);
+  a.addEventListener('click', function (e) { e.stopPropagation(); wenden(a); });
+  return a;
+}
+
+function niveauKarte(st, n) {
+  const k = neu('div', 'niveau wende');
+  const vorne = neu('div', 'vorne tippbar');
+  vorne.setAttribute('role', 'button');
+  vorne.append(neu('span', null, sterne(n)), text('span', 'niveau-name hand', NIVEAU_NAMEN[n]), neu('span', null, gehirn('fragen')));
+  const hinten = neu('div', 'hinten');
+  const kopf = neu('div', 'niveau-kopf');
+  kopf.append(text('span', 'niveau-name hand', NIVEAU_NAMEN[n]), neu('span', null, sterne(n)));
+  const liste = neu('div', 'aufgaben');
+  Object.keys(st.tipps[n]).forEach(nr => liste.appendChild(aufgabeKarte(nr, n, st.tipps[n][nr])));
+  const zurueck = text('button', 'knopf', '↻ Anderes Niveau');
+  zurueck.type = 'button';
+  zurueck.addEventListener('click', function (e) {
+    e.stopPropagation();
+    liste.querySelectorAll('.aufgabe.offen').forEach(x => x.classList.remove('offen'));
+    wenden(k, false);
+  });
+  hinten.append(kopf, text('p', 'frage', 'Zu welcher Aufgabe brauchst du einen Tipp?'), liste, zurueck);
+  k.append(vorne, hinten);
+  vorne.addEventListener('click', function (e) { e.stopPropagation(); wenden(k, true); });
+  return k;
+}
+
+const bilder = ['frage', 'fragen', 'frage', 'fragen'];
+const bereich = document.getElementById('stationen');
+STATIONEN.forEach(function (st, i) {
+  const niveaus = Object.keys(st.tipps);
+  const karte = neu('section', 'station wende');
+  const vorne = neu('div', 'vorne tippbar');
+  vorne.setAttribute('role', 'button');
+  const tz = titelzeile(st);
+  tz.appendChild(neu('span', 'sterngruppen', niveaus.map(n => sterne(n)).join('<span class="trenner">|</span>')));
+  vorne.append(tz, neu('span', null, gehirn(bilder[i % bilder.length])), text('span', 'tippen', 'Antippen ↻'));
+
+  const hinten = neu('div', 'hinten');
+  hinten.appendChild(titelzeile(st));
+  hinten.appendChild(text('p', 'frage', niveaus.length > 1 ? 'Wähle dein Niveau:' : 'Diese Station gibt es nur auf dem Drei-Sterne-Niveau:'));
+  const nv = neu('div', 'niveaus');
+  niveaus.forEach(n => nv.appendChild(niveauKarte(st, n)));
+  const zu = text('button', 'knopf', '↻ Zurück zur Übersicht');
+  zu.type = 'button';
+  zu.addEventListener('click', function (e) {
+    e.stopPropagation();
+    karte.querySelectorAll('.wende.offen').forEach(x => { if (x !== karte) x.classList.remove('offen'); });
+    wenden(karte, false);
+    setTimeout(() => karte.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 360);
+  });
+  hinten.append(nv, zu);
+  karte.append(vorne, hinten);
+  vorne.addEventListener('click', function () {
+    wenden(karte, true);
+    setTimeout(() => karte.scrollIntoView({ block: 'start', behavior: 'smooth' }), 360);
+  });
+  bereich.appendChild(karte);
+});
+
+document.getElementById('kopfbild').innerHTML = gehirn('fragen');
+document.getElementById('legende-dreieck').innerHTML = DREIECK;
+}
+</script>
+</body>
+</html>
